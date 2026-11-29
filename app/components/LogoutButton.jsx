@@ -1,7 +1,11 @@
 "use client";
+import { useLanguage } from "../i18n/LanguageProvider";
+import LanguageSelector from "./NavigationLinkBar/LanguageSelector";
+import styles from "./NavigationLinkBar/LanguageSelector.module.css";
 import { useRouter } from "next/navigation";
 
 function LogoutButton() {
+  const { t } = useLanguage();
   const router = useRouter();
 
   const handleLogout = () => {
@@ -14,9 +18,10 @@ function LogoutButton() {
   };
 
   return (
-    <button type="button" onClick={handleLogout}>
-      Log out
-    </button>
+    <span className={styles.actions}>
+      <LanguageSelector />
+      <button type="button" onClick={handleLogout}>{t("navigation.logout")}</button>
+    </span>
   );
 }
 

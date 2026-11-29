@@ -1,4 +1,6 @@
 "use client";
+import ValidatedForm from "../../../components/ValidatedForm";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 
 import { useEffect, useRef, useState } from "react";
 import { useFeature, useSessionExpiry } from "../../../features/FeatureFlagsProvider";
@@ -6,12 +8,13 @@ import { getFeedback, submitFeedback } from "../ordersApi";
 import styles from "./order.module.css";
 
 const ratings = [
-  ["foodRating", "Food"],
-  ["overallExperienceRating", "Overall experience"],
-  ["courierRating", "Courier"],
+  ["foodRating", "feedback.food"],
+  ["overallExperienceRating", "feedback.overall"],
+  ["courierRating", "feedback.courier"],
 ];
 
 function FeedbackForm({ orderId }) {
+  const { t } = useLanguage();
   const expireSession = useSessionExpiry();
   const [result, setResult] = useState({ view: null, error: null });
   const [attempt, setAttempt] = useState(0);
@@ -61,13 +64,13 @@ function FeedbackForm({ orderId }) {
       const view = await submitFeedback(orderId, values, { signal: controller.signal });
       if (active.current) {
         setResult({ view, error: null });
-        setNotice("Thank you. Your feedback is saved.");
+        setNotice("feedback.saved");
       }
     } catch (error) {
       if (!active.current) return;
       if (error.status === 401) expireSession();
       else if (error.status === 409) {
-        setNotice("Feedback may already be saved. Showing the latest result.");
+        setNotice("feedback.conflict");
         reload();
       } else {
         // A failed response can follow a committed write. Read the saved state before offering another submission.
@@ -80,45 +83,41 @@ function FeedbackForm({ orderId }) {
   }
 
   const error = result.error;
-  if (error?.status === 404) return <p role="status" className={styles.note}>
-    Feedback is currently unavailable. Your order is still saved.
-  </p>;
+  if (error?.status === 404) return <p role="status" className={styles.note}>{t("feedback.unavailable")}</p>;
 
-  return <section className={styles.feedback} aria-label="Delivery feedback">
-    <h2>Rate your delivery</h2>
-    {notice && <p role="status">{notice}</p>}
+  return <section className={styles.feedback} aria-label={t("feedback.label")}>
+    <h2>{t("feedback.heading")}</h2>
+    {notice && <p role="status">{t(notice)}</p>}
     {error ? <>
       <p role="alert" className={styles.error}>{error.status === 403
-        ? "Only the customer who placed this order can leave feedback."
-        : error.status === 409 ? "This delivery is not ready for feedback yet."
-          : "Could not confirm your feedback. Reload to check the saved result."}</p>
-      {error.status !== 403 && <button type="button" className={styles.secondaryButton} onClick={reload}>
-        Reload feedback
-      </button>}
-    </> : !result.view ? <p role="status">Loading feedback...</p> : <>
-      <p>Delivered by <strong>{result.view.courierName}</strong></p>
+        ? t("feedback.forbidden")
+        : error.status === 409 ? t("feedback.notReady")
+          : t("feedback.failed")}</p>
+      {error.status !== 403 && <button type="button" className={styles.secondaryButton} onClick={reload}>{t("feedback.reload")}</button>}
+    </> : !result.view ? <p role="status">{t("feedback.loading")}</p> : <>
+      <p>{t("feedback.by", { name: result.view.courierName })}</p>
       {result.view.feedback ? <>
-        <h3>Your saved ratings</h3>
+        <h3>{t("feedback.yourSaved")}</h3>
         <dl className={styles.ratings}>
           {ratings.map(([name, label]) => <div key={name}>
-            <dt>{label}</dt><dd>{result.view.feedback[name]} / 5</dd>
+            <dt>{t(label)}</dt><dd>{result.view.feedback[name]} / 5</dd>
           </div>)}
         </dl>
-        <p className={styles.note}>Feedback can be submitted once per delivery.</p>
-      </> : <form onSubmit={submit}>
-        <p className={styles.note}>Choose 1 (poor) to 5 (excellent) for each rating. You can submit once.</p>
+        <p className={styles.note}>{t("feedback.once")}</p>
+      </> : <ValidatedForm onSubmit={submit}>
+        <p className={styles.note}>{t("feedback.instructions")}</p>
         <fieldset className={styles.fields} disabled={submitting}>
-          <legend className={styles.ratingLegend}>Your ratings</legend>
+          <legend className={styles.ratingLegend}>{t("feedback.yours")}</legend>
           {ratings.map(([name, label]) => <div key={name}>
-            <label htmlFor={`feedback-${name}`}>{label}{name === "courierRating" ? ` — ${result.view.courierName}` : ""}</label>
+            <label htmlFor={`feedback-${name}`}>{t(label)}{name === "courierRating" ? ` — ${result.view.courierName}` : ""}</label>
             <select id={`feedback-${name}`} name={name} required defaultValue="">
-              <option value="" disabled>Choose a rating</option>
+              <option value="" disabled>{t("feedback.choose")}</option>
               {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           </div>)}
-          <button className={styles.primaryButton} type="submit">{submitting ? "Saving feedback..." : "Submit feedback"}</button>
+          <button className={styles.primaryButton} type="submit">{submitting ? t("feedback.saving") : t("feedback.submit")}</button>
         </fieldset>
-      </form>}
+      </ValidatedForm>}
     </>}
   </section>;
 }

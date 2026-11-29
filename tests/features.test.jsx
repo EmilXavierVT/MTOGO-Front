@@ -1,4 +1,5 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import { render } from "./test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeatureFlagsProvider, useFeature } from "../app/features/FeatureFlagsProvider";
 import { PUBLIC_CAPABILITY_NAMES } from "../app/features/catalog";

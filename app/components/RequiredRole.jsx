@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "../i18n/LanguageProvider";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { API_BASE } from "../utils/api";
@@ -13,6 +14,7 @@ function clearSession() {
 }
 
 function RequiredRole({ role, children }) {
+  const { t } = useLanguage();
   const [session, setSession] = useState(null);
   const router = useRouter();
 
@@ -63,7 +65,7 @@ function RequiredRole({ role, children }) {
     return () => { disposed = true; };
   }, [role, router, expireSession]);
 
-  if (session?.role !== role) return <p>Loading...</p>;
+  if (session?.role !== role) return <p>{t("common.loading")}</p>;
   return <FeatureFlagsProvider token={session.token} onUnauthorized={expireSession}>
     {children}
   </FeatureFlagsProvider>;

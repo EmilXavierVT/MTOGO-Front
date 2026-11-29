@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { render, selectLanguage } from "./test-utils";
 import userEvent from "@testing-library/user-event";
 import CourierPage from "../app/(pages)/courier/page";
 
@@ -52,7 +53,7 @@ describe("Courier deliveries", () => {
       return response({ id: claimed.id, orderId: offer.orderId, status: "CLAIMED" }, 201);
     });
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
 
     expect(await screen.findByText("Havnekøkkenet")).toBeInTheDocument();
     expect(screen.getByText("Havnegade 10, København")).toBeInTheDocument();
@@ -82,7 +83,7 @@ describe("Courier deliveries", () => {
       return response({ orderId: offer.orderId, status: "DELIVERED" });
     });
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
 
     expect(await screen.findByText("Anna Jensen")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Overtag ordre bbbbbbbb" })).toBeDisabled();
@@ -99,18 +100,18 @@ describe("Courier deliveries", () => {
   });
 
   it.each([
-    ["Order already assigned", "En anden har allerede overtaget ordren.", null],
-    ["Courier already has an active delivery", "Du har allerede en aktiv levering.", claimed],
-    ["Not ready to be delivered", "Ordren er ikke længere klar til afhentning.", null],
+    ["ORDER_ASSIGNED", "En anden har allerede overtaget ordren.", null],
+    ["ACTIVE_DELIVERY", "Du har allerede en aktiv levering.", claimed],
+    ["NOT_READY", "Ordren er ikke længere klar til afhentning.", null],
   ])("explains a claim conflict (%s) and reloads the actual delivery state", async (message, expected, current) => {
     const api = mockOverview();
     api.action.mockImplementation(async () => {
       api.available.mockResolvedValue(response([]));
       api.active.mockResolvedValue(response(current, current ? 200 : 204));
-      return response({ error: message }, 409);
+      return response({ code: message, error: "Backend sentence" }, 409);
     });
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
     await user.click(await screen.findByRole("button", { name: "Overtag ordre aaaaaaaa" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(expected);
@@ -124,7 +125,7 @@ describe("Courier deliveries", () => {
     let finish;
     api.action.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
     const accept = await screen.findByRole("button", { name: "Overtag ordre aaaaaaaa" });
     await user.dblClick(accept);
 
@@ -140,9 +141,9 @@ describe("Courier deliveries", () => {
     const api = mockOverview(null, []);
     api.available.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Kunne ikke kontakte serveren");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kunne ikke oprette forbindelse til serveren.");
     await user.click(screen.getByRole("button", { name: "Opdatér oversigt" }));
     expect(await screen.findByText("Ingen ledige ordrer lige nu")).toBeInTheDocument();
     expect(screen.getByText("Du er klar til næste levering")).toBeInTheDocument();
@@ -156,7 +157,7 @@ describe("Courier deliveries", () => {
       throw new TypeError("Connection lost after server saved the claim");
     });
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
     await user.click(await screen.findByRole("button", { name: "Overtag ordre aaaaaaaa" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Oversigten kunne ikke opdateres");
@@ -176,7 +177,7 @@ describe("Courier deliveries", () => {
     localStorage.setItem("role", "COURIER");
     sessionStorage.setItem("role", "COURIER");
     const user = userEvent.setup();
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
     expect(await screen.findByText("Anna Jensen")).toBeInTheDocument();
     api.active.mockResolvedValue(response({ error: "Invalid or expired token" }, 401));
     await user.click(screen.getByRole("button", { name: "Opdatér oversigt" }));
@@ -193,7 +194,7 @@ describe("Courier deliveries", () => {
     localStorage.setItem("role", "COURIER");
     const fetch = vi.fn().mockResolvedValue(response({ role: "CUSTOMER" }));
     vi.stubGlobal("fetch", fetch);
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/customer"));
     expect(screen.queryByRole("heading", { name: "Dine leveringer" })).not.toBeInTheDocument();
@@ -202,9 +203,24 @@ describe("Courier deliveries", () => {
 
   it("shows only the delivery action when a picked up delivery is reloaded", async () => {
     mockOverview({ ...claimed, status: "UNDER_DELIVERY", pickupTime: "2026-11-26T12:20:00" }, []);
-    render(<CourierPage />);
+    render(<CourierPage />, { language: "da" });
     expect(await screen.findByRole("button", { name: "Markér som leveret" })).toBeEnabled();
     expect(screen.getByText("På vej til kunden")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Markér som afhentet" })).not.toBeInTheDocument();
+  });
+
+  it("switches courier labels and restaurant content without refetching the delivery overview", async () => {
+    const api = mockOverview(claimed, []);
+    const user = userEvent.setup();
+    sessionStorage.setItem("token", "courier-token");
+    render(<CourierPage />, { language: "da" });
+    await screen.findByText("Anna Jensen");
+    const calls = api.fetch.mock.calls.length;
+    await selectLanguage(user, "en");
+    expect(screen.getByRole("heading", { name: "Your deliveries" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark as picked up" })).toBeInTheDocument();
+    expect(screen.getByText("Havnekøkkenet")).toBeInTheDocument();
+    expect(screen.getByText("Østerbrogade 12, 2. tv.")).toBeInTheDocument();
+    expect(api.fetch).toHaveBeenCalledTimes(calls);
   });
 });

@@ -1,4 +1,8 @@
 "use client";
+import ValidatedForm from "../../../components/ValidatedForm";
+import { errorKey } from "../../../i18n/errors";
+import { localizedContent } from "../../../i18n/content";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -10,6 +14,7 @@ const money = new Intl.NumberFormat("da-DK", { style: "currency", currency: "DKK
 const unitOre = (item) => Math.round(Number(item.dish.priceDkkInclVat) * 100);
 
 export default function Checkout({ cart, restaurant, onCartChange, onBack, onComplete }) {
+  const { t, language } = useLanguage();
   const router = useRouter();
   const inFlight = useRef(false);
   const [submitting, setSubmitting] = useState(false);
@@ -32,23 +37,23 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
       const prices = new Map(failure.products.map((item) => [item.productId, item]));
       onCartChange(cart.map((item) => {
         const price = prices.get(item.dish.id);
+        if (!price) return item;
         return { ...item, dish: { ...item.dish,
-          nameDa: price.productName, priceDkkInclVat: price.unitPrice } };
+          priceDkkInclVat: price.unitPrice } };
       }));
       setRequiresAcceptance(true);
       setAccepted(false);
-      setError("Prices changed. Review your updated order and accept the new total before paying.");
+      setError("checkout.priceChanged");
     } else if (failure.code === "PRODUCT_UNAVAILABLE") {
       setUnavailableId(failure.productId);
-      const item = cart.find((item) => item.dish.id === failure.productId);
-      setError(`${item?.dish.nameDa || "A dish"} is no longer available. Remove it to continue.`);
+      setError("checkout.productUnavailable");
     } else if (failure.status === 402) {
-      setError("Payment simulation was declined. No order was created. You can try again.");
+      setError("checkout.declined");
     } else if (failure.status === 401 || failure.status === 403) {
       setSignInRequired(true);
-      setError("Please sign in with a customer account before placing your order.");
+      setError("checkout.signIn");
     } else {
-      setError(failure.message);
+      setError(errorKey(failure));
     }
   }
 
@@ -82,65 +87,61 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
   }
 
   return (
-    <section className={styles.checkout} aria-label="Checkout">
-      <button type="button" className={styles.secondaryButton} onClick={onBack} disabled={submitting}>
-        Back to menu
-      </button>
-      <h2>Checkout</h2>
-      <p className={styles.restaurant}>{restaurant?.name || restaurant?.address}</p>
+    <section className={styles.checkout} aria-label={t("checkout.heading")}>
+      <button type="button" className={styles.secondaryButton} onClick={onBack} disabled={submitting}>{t("checkout.back")}</button>
+      <h2>{t("checkout.heading")}</h2>
+      <p className={styles.restaurant}>{localizedContent(language, restaurant?.name, restaurant?.nameEn) || restaurant?.address}</p>
       <div className={styles.layout}>
-        <section className={styles.card} aria-label="Order summary">
-          <h3>Your order</h3>
-          {cart.length === 0 && <p>Your cart is empty. Go back to the menu to choose dishes.</p>}
+        <section className={styles.card} aria-label={t("checkout.summary")}>
+          <h3>{t("checkout.yourOrder")}</h3>
+          {cart.length === 0 && <p>{t("checkout.empty")}</p>}
           <ul className={styles.lines}>
             {cart.map((item) => (
               <li key={item.dish.id}>
                 <div>
-                  <strong>{item.dish.nameDa}</strong>
+                  <strong>{localizedContent(language, item.dish.nameDa, item.dish.nameEn)}</strong>
                   <p>{item.quantity} × {money.format(item.dish.priceDkkInclVat)}</p>
-                  {item.dish.id === unavailableId && <p className={styles.unavailable}>No longer available</p>}
+                  {item.dish.id === unavailableId && <p className={styles.unavailable}>{t("checkout.unavailable")}</p>}
                   <button type="button" className={styles.removeButton} disabled={submitting}
-                    onClick={() => removeItem(item.dish.id)} aria-label={`Remove ${item.dish.nameDa}`}>
-                    Remove
-                  </button>
+                    onClick={() => removeItem(item.dish.id)} aria-label={t("cart.removeNamed", { name: localizedContent(language, item.dish.nameDa, item.dish.nameEn) })}>{t("cart.remove")}</button>
                 </div>
                 <span>{money.format(unitOre(item) * item.quantity / 100)}</span>
               </li>
             ))}
           </ul>
-          <p className={styles.total}><span>Total incl. VAT</span><span>{money.format(total)}</span></p>
+          <p className={styles.total}><span>{t("cart.total")}</span><span>{money.format(total)}</span></p>
         </section>
 
-        <form className={styles.card} aria-label="Delivery and payment" onSubmit={submit}>
-          <h3>Delivery details</h3>
+        <ValidatedForm className={styles.card} aria-label={t("checkout.deliveryPayment")} onSubmit={submit}>
+          <h3>{t("checkout.details")}</h3>
           <fieldset disabled={submitting} className={styles.fields}>
-            <label htmlFor="checkout-name">Name</label>
+            <label htmlFor="checkout-name">{t("common.name")}</label>
             <input id="checkout-name" name="name" autoComplete="name" required maxLength={255} pattern=".*\S.*" />
-            <label htmlFor="checkout-phone">Phone</label>
+            <label htmlFor="checkout-phone">{t("checkout.phone")}</label>
             <input id="checkout-phone" name="phone" type="tel" autoComplete="tel" required maxLength={255} pattern=".*\S.*" />
-            <label htmlFor="checkout-address">Delivery address</label>
+            <label htmlFor="checkout-address">{t("checkout.address")}</label>
             <textarea id="checkout-address" name="address" autoComplete="street-address" required maxLength={255} />
-            <label htmlFor="checkout-payment">Payment simulation</label>
+            <label htmlFor="checkout-payment">{t("checkout.simulation")}</label>
             <select id="checkout-payment" name="paymentResult" defaultValue="APPROVED">
-              <option value="APPROVED">Approve payment</option>
-              <option value="DECLINED">Decline payment</option>
+              <option value="APPROVED">{t("checkout.approve")}</option>
+              <option value="DECLINED">{t("checkout.decline")}</option>
             </select>
-            <p className={styles.note}>This is a payment simulation. No money is charged.</p>
+            <p className={styles.note}>{t("checkout.note")}</p>
             {requiresAcceptance && (
               <label className={styles.acceptance}>
                 <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
-                I accept the updated total of {money.format(total)} including VAT.
+                {t("checkout.acceptTotal", { total: money.format(total) })}
               </label>
             )}
           </fieldset>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          {signInRequired && <Link href="/auth/login">Sign in again</Link>}
+          {error && <p className={styles.error} role="alert">{t(error, { name: localizedContent(language, cart.find(item => item.dish.id === unavailableId)?.dish.nameDa, cart.find(item => item.dish.id === unavailableId)?.dish.nameEn) || t("dish.unnamed") })}</p>}
+          {signInRequired && <Link href="/auth/login">{t("auth.signInAgain")}</Link>}
           <button className={styles.primaryButton} type="submit"
             disabled={submitting || !cart.length || Boolean(unavailableId) || signInRequired
               || (requiresAcceptance && !accepted)}>
-            {submitting ? "Placing order..." : `Pay ${money.format(total)} (simulation)`}
+            {submitting ? t("checkout.placing") : t("checkout.pay", { total: money.format(total) })}
           </button>
-        </form>
+        </ValidatedForm>
       </div>
     </section>
   );

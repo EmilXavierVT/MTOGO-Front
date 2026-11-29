@@ -1,4 +1,5 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { render, selectLanguage } from "./test-utils";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CustomerFeedback from "../app/(pages)/customer/components/CustomerFeedback";
@@ -82,8 +83,8 @@ describe("Customer delivery feedback", () => {
     expect(screen.getByText("5 / 5")).toBeInTheDocument();
     expect(screen.getByText("4 / 5")).toBeInTheDocument();
     expect(screen.getByText("3 / 5")).toBeInTheDocument();
-    expect(screen.getByText("Ada Courier")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.getByText("Delivered by Ada Courier")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Food|Overall experience|Courier/ })).not.toBeInTheDocument();
     expect(posts()).toHaveLength(1);
     const [url, options] = posts()[0];
     expect(url).toBe("/api/customer/orders/order-1/feedback");
@@ -134,7 +135,7 @@ describe("Customer delivery feedback", () => {
     await user.click(screen.getByRole("button", { name: "Submit feedback" }));
     expect(await screen.findByText(/Feedback is currently unavailable/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Saved order" })).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Food|Overall experience|Courier/ })).not.toBeInTheDocument();
     expect(posts()).toHaveLength(1);
   });
 
@@ -142,7 +143,7 @@ describe("Customer delivery feedback", () => {
     mockApi({ readStatus, feedback: { error: "Unavailable" } });
     render(<Fixture />);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Food|Overall experience|Courier/ })).not.toBeInTheDocument();
     expect(expireSession).not.toHaveBeenCalled();
   });
 
@@ -153,7 +154,7 @@ describe("Customer delivery feedback", () => {
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Submit feedback" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not confirm your feedback");
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /Food|Overall experience|Courier/ })).not.toBeInTheDocument();
     mockApi({ feedback: saved });
     await user.click(screen.getByRole("button", { name: "Reload feedback" }));
     expect(await screen.findByText("Your saved ratings")).toBeInTheDocument();
@@ -203,4 +204,19 @@ describe("Customer delivery feedback", () => {
     expect(link).toHaveAttribute("href", "/customer/orders/order-1");
     expect(screen.queryByText(/pending-order/)).not.toBeInTheDocument();
   });
+});
+
+
+it("keeps ratings when the language selector changes and does not reread feedback", async () => {
+  mockApi();
+  const user = userEvent.setup();
+  render(<Fixture />, { language: "en", withSelector: true });
+  await fill(user);
+  const calls = global.fetch.mock.calls.length;
+  await selectLanguage(user, "da");
+  expect(screen.getByLabelText("Mad")).toHaveValue("5");
+  expect(screen.getByLabelText("Samlet oplevelse")).toHaveValue("4");
+  expect(screen.getByLabelText("Bud — Ada Courier")).toHaveValue("3");
+  expect(screen.getByRole("button", { name: "Send bedømmelse" })).toBeInTheDocument();
+  expect(global.fetch).toHaveBeenCalledTimes(calls);
 });

@@ -1,7 +1,11 @@
+"use client";
+import { useLanguage } from "./i18n/LanguageProvider";
+import LanguageSelector from "./components/NavigationLinkBar/LanguageSelector";
 import Link from "next/link";
 import styles from "./page.module.css";
 
 export default function Home() {
+  const { t } = useLanguage();
   return (
 
     <main className={styles.page}>
@@ -12,14 +16,15 @@ export default function Home() {
         </div>
         <div className={styles.largeIconTextContainer}>
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 46 46 18M18 18h28v28" /></svg>
-          <h1>Bestil fra dit kvarter.</h1>
+          <h1>{t("home.heading")}</h1>
         </div>
       </div> 
 
       <div className={styles.rightContainer}>
         <div className={styles.credentialsContainer}>
-          <Link href="/auth/login">Login</Link>
-          <Link href="/auth/register">Register</Link>
+          <LanguageSelector />
+          <Link href="/auth/login">{t("auth.signIn")}</Link>
+          <Link href="/auth/register">{t("auth.register")}</Link>
         </div>
       </div>
     </main>

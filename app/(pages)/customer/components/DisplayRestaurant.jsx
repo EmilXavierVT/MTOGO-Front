@@ -1,4 +1,7 @@
 "use client";
+import { localizedContent } from "../../../i18n/content";
+import { errorKey } from "../../../i18n/errors";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 import { useState, useEffect, useRef } from "react";
 import { getRestaurants, getRestaurantMenus } from "../api";
 import MenuView from "./MenuView";
@@ -11,6 +14,7 @@ const priceFormat = new Intl.NumberFormat("da-DK", {
 });
 
 export default function DisplayRestaurant() {
+  const { t, language } = useLanguage();
   const [restaurants, setRestaurants] = useState([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState(null);
   const [menuState, setMenuState] = useState({
@@ -36,7 +40,7 @@ export default function DisplayRestaurant() {
         }
       } catch (error) {
         if (active) {
-          setError(error.message || "Could not load restaurants");
+          setError(errorKey(error));
         }
       } finally {
         if (active) setLoading(false);
@@ -63,7 +67,7 @@ export default function DisplayRestaurant() {
         restaurantId,
         menus: [],
         loading: false,
-        error: error.message || "Could not load menus",
+        error: errorKey(error, "errors.menus"),
       });
     }
   }
@@ -71,7 +75,7 @@ export default function DisplayRestaurant() {
   function addToCart(dish, restaurantId) {
     if (cart.length > 0 && cart[0].restaurantId !== restaurantId) {
       setCartError(
-        "You can only order from one restaurant per order. Please empty the cart to order from another restaurant.",
+        "cart.oneRestaurant",
       );
       return;
     }
@@ -115,9 +119,9 @@ export default function DisplayRestaurant() {
     total += item.dish.priceDkkInclVat * item.quantity;
   }
 
-  if (loading) return <p role="status">Loading restaurants...</p>;
-  if (error) return <p role="alert">{error}</p>;
-  if (restaurants.length === 0) return <p>No restaurants available yet.</p>;
+  if (loading) return <p role="status">{t("restaurant.loading")}</p>;
+  if (error) return <p role="alert">{t(error)}</p>;
+  if (restaurants.length === 0) return <p>{t("restaurant.empty")}</p>;
 
   const selectedRestaurant = restaurants.find(
     (restaurant) => restaurant.id === selectedRestaurantId,
@@ -139,8 +143,8 @@ export default function DisplayRestaurant() {
   }
 
   return (
-    <section className={styles.container} aria-label="Restaurants">
-      <h2 className={styles.sectionTitle}>Restaurants</h2>
+    <section className={styles.container} aria-label={t("restaurant.heading")}>
+      <h2 className={styles.sectionTitle}>{t("restaurant.heading")}</h2>
 
       <ul className={styles.restaurantList}>
         {restaurants.map((restaurant) => (
@@ -153,11 +157,14 @@ export default function DisplayRestaurant() {
             >
               <span className={styles.restaurantInfo}>
                 <span className={styles.restaurantName}>
-                  {restaurant.address}
+                  {localizedContent(language, restaurant.name, restaurant.nameEn) || restaurant.address}
+                  </span>
+                  <span className={styles.restaurantRating}>{restaurant.address}</span>
+                  <span>{localizedContent(language, restaurant.descriptionDa, restaurant.descriptionEn)}
                 </span>
                 {restaurant.rating != null && (
                   <span className={styles.restaurantRating}>
-                    Rating {restaurant.rating}
+                    {t("restaurant.rating", { rating: restaurant.rating })}
                   </span>
                 )}
               </span>
@@ -173,17 +180,15 @@ export default function DisplayRestaurant() {
         <div className={styles.menus}>
           {selectedRestaurant ? (
             <>
-              {menuState.loading && <p role="status">Loading menus...</p>}
+              {menuState.loading && <p role="status">{t("menu.loading")}</p>}
               {menuState.error && (
                 <div className={styles.menuError}>
-                  <p role="alert">{menuState.error}</p>
+                  <p role="alert">{t(menuState.error)}</p>
                   <button
                     type="button"
                     className={styles.retryButton}
                     onClick={() => selectRestaurant(selectedRestaurantId)}
-                  >
-                    Retry menu
-                  </button>
+                  >{t("menu.retry")}</button>
                 </div>
               )}
               {menuState.menus.map((menu) => (
@@ -195,30 +200,30 @@ export default function DisplayRestaurant() {
               ))}
             </>
           ) : (
-            <p className={styles.hint}>Select a restaurant to see the menu.</p>
+            <p className={styles.hint}>{t("restaurant.select")}</p>
           )}
         </div>
 
-        <aside className={styles.cart} aria-label="Cart">
-          <h2>Order</h2>
+        <aside className={styles.cart} aria-label={t("cart.heading")}>
+          <h2>{t("order.heading")}</h2>
           {cartError && (
             <p className={styles.cartError} role="alert">
-              {cartError}
+              {t(cartError)}
             </p>
           )}
           {cart.length === 0 ? (
-            <p className={styles.empty}>Your cart is empty.</p>
+            <p className={styles.empty}>{t("cart.empty")}</p>
           ) : (
             <>
               <ul className={styles.cartList}>
                 {cart.map((item) => (
                   <li key={item.dish.id} className={styles.cartItem}>
-                    <span className={styles.itemName}>{item.dish.nameDa}</span>
+                    <span className={styles.itemName}>{localizedContent(language, item.dish.nameDa, item.dish.nameEn)}</span>
                     <div className={styles.quantityControls}>
                       <button
                         type="button"
                         className={styles.quantityButton}
-                        aria-label={`Remove one ${item.dish.nameDa}`}
+                        aria-label={t("cart.removeOne", { name: localizedContent(language, item.dish.nameDa, item.dish.nameEn) })}
                         onClick={() => changeQuantity(item.dish.id, -1)}
                       >
                         −
@@ -227,7 +232,7 @@ export default function DisplayRestaurant() {
                       <button
                         type="button"
                         className={styles.quantityButton}
-                        aria-label={`Add one ${item.dish.nameDa}`}
+                        aria-label={t("cart.addOne", { name: localizedContent(language, item.dish.nameDa, item.dish.nameEn) })}
                         onClick={() => changeQuantity(item.dish.id, 1)}
                       >
                         +
@@ -242,23 +247,19 @@ export default function DisplayRestaurant() {
                 ))}
               </ul>
               <p className={styles.total}>
-                <span>Total incl. VAT</span>
+                <span>{t("cart.total")}</span>
                 <span>{priceFormat.format(total)}</span>
               </p>
               <button
                 type="button"
                 className={styles.checkoutButton}
                 onClick={() => setCheckingOut(true)}
-              >
-                Continue to checkout
-              </button>
+              >{t("cart.checkout")}</button>
               <button
                 type="button"
                 className={styles.emptyCartButton}
                 onClick={emptyCart}
-              >
-                Empty cart
-              </button>
+              >{t("cart.clear")}</button>
             </>
           )}
         </aside>

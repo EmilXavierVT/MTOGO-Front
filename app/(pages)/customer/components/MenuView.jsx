@@ -1,3 +1,6 @@
+"use client";
+import { localizedContent } from "../../../i18n/content";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 import styles from "./MenuView.module.css";
 
 const priceFormat = new Intl.NumberFormat("da-DK", {
@@ -6,14 +9,15 @@ const priceFormat = new Intl.NumberFormat("da-DK", {
 });
 
 export default function MenuView({ menu, onAddToCart }) {
+  const { t, language } = useLanguage();
   return (
     <section className={styles.box} aria-labelledby={`menu-${menu.id}`}>
       <h3 id={`menu-${menu.id}`} className={styles.menuName}>
-        {menu.name}
+        {localizedContent(language, menu.name, menu.nameEn)}
       </h3>
-      <p className={styles.priceNote}>All prices include VAT.</p>
+      <p className={styles.priceNote}>{t("menu.vat")}</p>
       {menu.products.length === 0 ? (
-        <p className={styles.empty}>No dishes in this menu yet.</p>
+        <p className={styles.empty}>{t("menu.empty")}</p>
       ) : (
         <ul className={styles.list}>
           {menu.products.map((dish) => (
@@ -26,10 +30,10 @@ export default function MenuView({ menu, onAddToCart }) {
               }
             >
               <div className={styles.details}>
-                <span className={styles.name}>{dish.nameDa}</span>
-                {dish.descriptionDa && (
+                <span className={styles.name}>{localizedContent(language, dish.nameDa, dish.nameEn)}</span>
+                {localizedContent(language, dish.descriptionDa, dish.descriptionEn) && (
                   <span className={styles.description}>
-                    {dish.descriptionDa}
+                    {localizedContent(language, dish.descriptionDa, dish.descriptionEn)}
                   </span>
                 )}
               </div>
@@ -40,13 +44,13 @@ export default function MenuView({ menu, onAddToCart }) {
                 <button
                   type="button"
                   className={styles.addButton}
-                  aria-label={`Add ${dish.nameDa} to cart`}
+                  aria-label={t("cart.add", { name: localizedContent(language, dish.nameDa, dish.nameEn) })}
                   onClick={() => onAddToCart(dish)}
                 >
                   +
                 </button>
               ) : (
-                <span className={styles.badge}>Sold out</span>
+                <span className={styles.badge}>{t("menu.soldOut")}</span>
               )}
             </li>
           ))}

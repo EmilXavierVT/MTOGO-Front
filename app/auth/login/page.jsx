@@ -1,4 +1,9 @@
 "use client";
+import ValidatedForm from "../../components/ValidatedForm";
+import { errorKey } from "../../i18n/errors";
+import { useLanguage } from "../../i18n/LanguageProvider";
+import LanguageSelector from "../../components/NavigationLinkBar/LanguageSelector";
+import languageStyles from "../../components/NavigationLinkBar/LanguageSelector.module.css";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +13,7 @@ import styles from "./loginPage.module.css";
 
 
 function LoginPage() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(true);
@@ -31,13 +37,13 @@ function LoginPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        setError(result.error || result.message || "Invalid email or password");
+        setError(errorKey(result, "errors.invalidCredentials"));
         return;
       }
       const token = result.token ?? result.data?.token;
 
       if (!token) {
-        setError(result.error || result.message || "Invalid email or password");
+        setError(errorKey(result, "errors.invalidCredentials"));
         return;
       }
 
@@ -54,7 +60,7 @@ function LoginPage() {
       router.push(ROLE_HOMEPAGE[result.user.role] ?? "/");
     } catch (err) {
       console.error("Login request failed:", err);
-      setError("Server is currently unavailable");
+      setError("errors.connectionFailed");
     } finally {
       setLoading(false);
     }
@@ -69,16 +75,16 @@ function LoginPage() {
         </div>
         <div className={styles.largeIconTextContainer}>
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 46 46 18M18 18h28v28" /></svg>
-          <h1>Bestil fra dit kvarter.</h1>
+          <h1>{t("home.heading")}</h1>
         </div>
       </div>
 
       <div className={styles.rightContainer}>
-      <form className={styles.credentialsContainer} onSubmit={handleSubmit}>
-        <h2>Log ind</h2>
+      <ValidatedForm className={styles.credentialsContainer} onSubmit={handleSubmit}>
+        <header className={languageStyles.heading}><h2>{t("auth.login")}</h2><LanguageSelector /></header>
 
         <div>
-          <label htmlFor="email">E-mail</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             id="email"
             name="email"
@@ -92,7 +98,7 @@ function LoginPage() {
         </div>
 
         <div>
-          <label htmlFor="password">Adgangskode</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <input
             id="password"
             name="password"
@@ -109,19 +115,16 @@ function LoginPage() {
             type="checkbox"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
-          />
-          Husk mig på denne enhed
-        </label>
+          />{t("auth.remember")}</label>
 
-        {error && <p className={styles.error} role="alert">{error}</p>}
+        {error && <p className={styles.error} role="alert">{t(error)}</p>}
 
         <button type="submit" disabled={loading}>
-          {loading ? "Logger ind..." : "Log ind"}
+          {loading ? t("auth.signingIn") : t("auth.login")}
         </button>
-      <p>
-        Ny på MTOGO? <Link href="/auth/register">Opret kundekonto</Link>
+      <p>{t("auth.new")} {" "}<Link href="/auth/register">{t("auth.createCustomer")}</Link>
       </p>
-      </form>
+      </ValidatedForm>
       </div>
     </main>
   );

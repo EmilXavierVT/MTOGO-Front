@@ -69,3 +69,58 @@
     flex-direction: column;
   }
 }
+.navbar {
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem clamp(16px, 4vw, 48px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-green);
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.25rem;
+  border-radius: 0.4rem;
+  background: var(--color-red);
+  stroke: var(--color-white);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.navigationLink {
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--color-light-green);
+  color: var(--color-green);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navigation .logout {
+  margin-left: auto;
+}
+
+.navigation a:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 3px;
+}

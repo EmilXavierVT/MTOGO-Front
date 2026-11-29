@@ -3,7 +3,7 @@ import { API_BASE } from "../../utils/api";
 async function orderRequest(path, method = "GET", body, options = {}) {
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
   if (!token) {
-    throw Object.assign(new Error("Please sign in before placing an order."), { status: 401 });
+    throw Object.assign(new Error("Please sign in before placing an order."), { status: 401, code: "SIGN_IN_REQUIRED" });
   }
 
   let response;
@@ -20,7 +20,7 @@ async function orderRequest(path, method = "GET", body, options = {}) {
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    throw new Error("Could not connect to the server. Please check your connection.");
+    throw Object.assign(new Error("Could not connect to the server. Please check your connection."), { code: "CONNECTION_FAILED" });
   }
 
   if (!response.ok) {

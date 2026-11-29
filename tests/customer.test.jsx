@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import { render } from "./test-utils";
 import userEvent from "@testing-library/user-event";
 import DisplayRestaurant from "../app/(pages)/customer/components/DisplayRestaurant";
 
@@ -65,7 +66,7 @@ describe("DisplayRestaurant", () => {
     const user = userEvent.setup();
     render(<DisplayRestaurant />);
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Burger to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Burger to the cart" }));
     await user.click(screen.getByRole("button", { name: "Add one Burger" }));
 
     const cart = screen.getByRole("complementary", { name: "Cart" });
@@ -86,9 +87,9 @@ describe("DisplayRestaurant", () => {
     const user = userEvent.setup();
     render(<DisplayRestaurant />);
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Burger to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Burger to the cart" }));
     await user.click(screen.getByRole("button", { name: /Nørrebrogade 10/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Pizza to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Pizza to the cart" }));
 
     const cart = screen.getByRole("complementary", { name: "Cart" });
     expect(within(cart).getByRole("alert")).toHaveTextContent("one restaurant per order");
@@ -110,19 +111,19 @@ describe("DisplayRestaurant", () => {
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
     expect(screen.getByRole("status")).toHaveTextContent("Loading menus...");
     await user.click(screen.getByRole("button", { name: /Nørrebrogade 10/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Pizza to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Pizza to the cart" }));
 
     await act(async () => resolveFirst(outcome === "success"
       ? mockResponse(200, burgerMenu)
       : mockResponse(503, { error: "Old menu failed" })));
 
     expect(screen.getByRole("button", { name: /Nørrebrogade 10/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Add Pizza to cart" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add Burger to cart" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Pizza to the cart" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Burger to the cart" })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Valby Langgade 1/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Burger to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Burger to the cart" }));
     const cart = screen.getByRole("complementary", { name: "Cart" });
     expect(within(cart).getByRole("alert")).toHaveTextContent("one restaurant per order");
     expect(within(cart).getByText("Pizza")).toBeInTheDocument();
@@ -144,11 +145,11 @@ describe("DisplayRestaurant", () => {
     const user = userEvent.setup();
     render(<DisplayRestaurant />);
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Burger to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Burger to the cart" }));
     await user.click(screen.getByRole("button", { name: /Nørrebrogade 10/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(failure === "server"
-      ? "Menu service unavailable" : "Could not connect to the server");
+      ? "Could not load menus." : "Could not connect to the server.");
     const cart = screen.getByRole("complementary", { name: "Cart" });
     expect(within(cart).getByText("Burger")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Valby Langgade 1/ })).toBeEnabled();
@@ -156,7 +157,7 @@ describe("DisplayRestaurant", () => {
     expect(within(cart).getByText("2")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Retry menu" }));
-    expect(await screen.findByRole("button", { name: "Add Pizza to cart" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add Pizza to the cart" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(within(cart).getByText("Burger")).toBeInTheDocument();
     expect(within(cart).getByText("2")).toBeInTheDocument();
@@ -172,7 +173,7 @@ describe("DisplayRestaurant", () => {
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
 
     expect(await screen.findByText("Sold out")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add Milkshake to cart" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Milkshake to the cart" })).not.toBeInTheDocument();
   });
 
   it("shows an error when the restaurants cannot be loaded", async () => {
@@ -180,6 +181,6 @@ describe("DisplayRestaurant", () => {
 
     render(<DisplayRestaurant />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load restaurants");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
   });
 });

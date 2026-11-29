@@ -1,12 +1,16 @@
 "use client";
+import ValidatedForm from "../../../components/ValidatedForm";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./CreateDish.module.css";
 import { createDish } from "../api";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 
 function CreateDish({ menuId, onDishCreated}) {
+  const { t } = useLanguage();
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef(null);
 
@@ -26,6 +30,7 @@ function CreateDish({ menuId, onDishCreated}) {
     event.preventDefault();
     if (loading) return;
     setError("");
+    setSuccess(false);
     const values = new FormData(event.currentTarget);
     const dish = {
       nameDa: values.get("nameDa"),
@@ -35,17 +40,34 @@ function CreateDish({ menuId, onDishCreated}) {
       priceDkkInclVat: Number(values.get("priceDkkInclVat")),
       available: values.has("available"),
     };
+    for (const field of ["nameDa", "descriptionDa"]) {
+      if (!dish[field].trim()) {
+        setError({ key: "validation.required", field: `dish.${field}` });
+        return;
+      }
+    }
+    if (!Number.isFinite(dish.priceDkkInclVat) || dish.priceDkkInclVat < 0.01 ||
+        Math.abs(dish.priceDkkInclVat * 100 - Math.round(dish.priceDkkInclVat * 100)) > 0.000001) {
+      setError({ key: "validation.price" });
+      return;
+    }
     setLoading(true);
     try {
       await createDish(menuId, dish);
       setShowCreateForm(false);
+      setSuccess(true);
       try{
         await onDishCreated();
       } catch {
-          setError("Dish saved, but could not be refreshed. Reload the page.")
+          setError({ key: "dish.refreshFailed" });
       }
     } catch (error) {
-      setError(error.message || "Could not create dish");
+      const keys = {
+        CONNECTION_FAILED: "errors.connectionFailed",
+        SIGN_IN_REQUIRED: "errors.signInRequired",
+        MENU_REQUIRED: "errors.menuRequired",
+      };
+      setError({ key: keys[error.code] || "errors.dishCreateFailed" });
     } finally {
       setLoading(false);
     }
@@ -60,9 +82,11 @@ function CreateDish({ menuId, onDishCreated}) {
         aria-controls="create-dish-form"
         aria-haspopup="dialog"
       >
-        Create new dish
+        {t("dish.create")}
       </button>
 
+      {success && !error && <p role="status">{t("dish.created")}</p>}
+      {error && !showCreateForm && <p role="alert">{t(error.key)}</p>}
       {showCreateForm && (
         <dialog
           ref={dialogRef}
@@ -81,35 +105,36 @@ function CreateDish({ menuId, onDishCreated}) {
             }
           }}
         >
-        <form
+        <ValidatedForm
           className={styles.form}
           id="create-dish-form"
+          noValidate
           onSubmit={handleSubmitForm}
         >
-          <h2 id="create-dish-title">Create new dish</h2>
+          <h2 id="create-dish-title">{t("dish.create")}</h2>
 
           <div>
-            <label htmlFor="dish-name-da">Dish name (Danish)</label>
+            <label htmlFor="dish-name-da">{t("dish.nameDa")}</label>
             <input id="dish-name-da" name="nameDa" type="text" maxLength={255} required/>
           </div>
 
           <div>
             <label htmlFor="dish-description-da">
-              Description (Danish)
+              {t("dish.descriptionDa")}
             </label>
             <textarea id="dish-description-da" name="descriptionDa" required />
           </div>
 
           <div>
             <label htmlFor="dish-name-en">
-              Dish name (English, optional)
+              {t("dish.nameEn")}
             </label>
             <input id="dish-name-en" name="nameEn" type="text" maxLength={255} />
           </div>
 
           <div>
             <label htmlFor="dish-description-en">
-              Description (English, optional)
+              {t("dish.descriptionEn")}
             </label>
             <textarea id="dish-description-en" name="descriptionEn"
             />
@@ -117,7 +142,7 @@ function CreateDish({ menuId, onDishCreated}) {
 
           <div>
             <label htmlFor="dish-price">
-              Price (DKK, including VAT)
+              {t("dish.price")}
             </label>
             <input id="dish-price" name="priceDkkInclVat" type="number" min="0.01" step="0.01" required/>
           </div>
@@ -125,19 +150,19 @@ function CreateDish({ menuId, onDishCreated}) {
           <div>
             <label className={styles.checkboxLabel} htmlFor="dish-available">
               <input id="dish-available" name="available" type="checkbox" defaultChecked />
-              Available to order
+              {t("dish.available")}
             </label>
           </div>
 
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error.key, error.field ? { field: t(error.field) } : {})}</p>}
           <button className={styles.saveButton} type="submit" disabled={loading}>
-            {loading ? "Saving..." : "Save dish"}
+            {loading ? t("dish.saving") : t("dish.save")}
           </button>
 
           <button className={styles.cancelButton} type="button" disabled={loading} onClick={() => setShowCreateForm(false)}>
-            Cancel
+            {t("common.cancel")}
           </button>
-        </form>
+        </ValidatedForm>
         </dialog>
       )}
     </div>

@@ -1,10 +1,16 @@
 "use client";
+import ValidatedForm from "../../components/ValidatedForm";
+import { errorKey } from "../../i18n/errors";
+import { useLanguage } from "../../i18n/LanguageProvider";
+import LanguageSelector from "../../components/NavigationLinkBar/LanguageSelector";
+import languageStyles from "../../components/NavigationLinkBar/LanguageSelector.module.css";
 import { useState } from "react";
 import Link from "next/link";
 import { API_BASE } from "../../utils/api";
 import styles from "./registerPage.module.css";
 
 function RegisterPage() {
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -32,19 +38,20 @@ function RegisterPage() {
       });
 
       if (!response.ok) {
-        const errorResponse = await response.text();
-        setError(errorResponse || "Registration failed");
+        let details = {};
+        try { details = await response.json(); } catch { /* Use general error. */ }
+        setError(errorKey(details));
         return;
       }
 
-      setSuccess("Account created successfully");
+      setSuccess("auth.created");
       setForm({
         name: "",
         email: "",
         password: "",
       });
     } catch {
-      setError("Server is currently unavailable");
+      setError("errors.connectionFailed");
     } finally {
       setLoading(false);
     }
@@ -59,23 +66,23 @@ function RegisterPage() {
         </div>
         <div className={styles.largeIconTextContainer}>
           <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 46 46 18M18 18h28v28" /></svg>
-          <h1>Bestil fra dit kvarter.</h1>
+          <h1>{t("home.heading")}</h1>
         </div>
       </div>
 
       <div className={styles.rightContainer}>
-      <form className={styles.credentialsContainer} onSubmit={handleSubmit}>
-        <h2>Opret kundekonto</h2>
-        <p>Opret en konto for at bestille og følge dine ordrer.</p>
+      <ValidatedForm className={styles.credentialsContainer} onSubmit={handleSubmit}>
+        <header className={languageStyles.heading}><h2>{t("auth.createCustomer")}</h2><LanguageSelector /></header>
+        <p>{t("auth.registerIntro")}</p>
 
         <div>
-          <label htmlFor="name">Fulde navn</label>
+          <label htmlFor="name">{t("auth.fullName")}</label>
           <input
             id="name"
             name="name"
             type="text"
             autoComplete="name"
-            placeholder="Dit navn"
+            placeholder={t("auth.namePlaceholder")}
             value={form.name}
             onChange={handleChange}
             required
@@ -83,7 +90,7 @@ function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="email">E-mail</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             id="email"
             name="email"
@@ -97,27 +104,27 @@ function RegisterPage() {
         </div>
 
         <div>
-          <label htmlFor="password">Adgangskode</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <input
             id="password"
             name="password"
             type="password"
             autoComplete="new-password"
-            placeholder="Vælg en adgangskode"
+            placeholder={t("auth.passwordPlaceholder")}
             value={form.password}
             onChange={handleChange}
             required
           />
         </div>
 
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        {success && <p className={styles.success} role="status">{success}</p>}
+        {error && <p className={styles.error} role="alert">{t(error)}</p>}
+        {success && <p className={styles.success} role="status">{t(success)}</p>}
 
         <button type="submit" disabled={loading}>
-          {loading ? "Opretter konto..." : "Opret konto"}
+          {loading ? t("auth.creating") : t("auth.createAccount")}
         </button>
-        <p>Har du allerede en konto? <Link href="/auth/login">Log ind</Link></p>
-      </form>
+        <p>{t("auth.existing")} {" "}<Link href="/auth/login">{t("auth.login")}</Link></p>
+      </ValidatedForm>
       </div>
     </main>
   );

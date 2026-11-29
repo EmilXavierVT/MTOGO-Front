@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { render } from "./test-utils";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Checkout from "../app/(pages)/customer/components/Checkout";
@@ -59,7 +60,7 @@ describe("Customer checkout", () => {
     const user = userEvent.setup();
     render(<DisplayRestaurant />);
     await user.click(await screen.findByRole("button", { name: /Valby Langgade 1/ }));
-    await user.click(await screen.findByRole("button", { name: "Add Burger to cart" }));
+    await user.click(await screen.findByRole("button", { name: "Add Burger to the cart" }));
     await user.click(screen.getByRole("button", { name: /Other restaurant/ }));
     await user.click(screen.getByRole("button", { name: "Continue to checkout" }));
     const checkout = screen.getByRole("region", { name: "Checkout" });
@@ -132,7 +133,7 @@ describe("Customer checkout", () => {
     await user.click(payButton());
     expect(await screen.findByRole("alert")).toHaveTextContent("Burger is no longer available");
     expect(payButton()).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Remove Burger" }));
+    await user.click(screen.getByRole("button", { name: "Remove Burger from the cart" }));
     expect(payButton()).toHaveTextContent("20,00");
     expect(payButton()).toBeEnabled();
     await user.click(payButton());

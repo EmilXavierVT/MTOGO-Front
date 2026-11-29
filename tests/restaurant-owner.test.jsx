@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { render } from "./test-utils";
 import userEvent from "@testing-library/user-event";
 import RestaurantOwnerPage from "../app/(pages)/restaurant-owner/page";
 
@@ -37,7 +38,8 @@ function mockOwnerRequests() {
     .mockResolvedValueOnce(response({ role: "RESTAURANT_OWNER" }))
     .mockResolvedValueOnce(response(menus));
   vi.stubGlobal("fetch", vi.fn((url, options) => url === "/api/features"
-    ? Promise.resolve(response({})) : fetch(url, options)));
+    ? Promise.resolve(response({})) : url === "/api/owner/restaurants"
+      ? Promise.resolve(response([])) : fetch(url, options)));
   return fetch;
 }
 
@@ -109,7 +111,8 @@ describe("Restaurant owner menu management", () => {
     await fillCreateForm(user);
     await user.click(screen.getByRole("button", { name: "Save dish" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(await screen.findByRole("alert")).toHaveTextContent(status === null ? "Could not connect to the server."
+      : "Could not create dish. Check the fields and try again.");
     expect(screen.getByLabelText("Dish name (Danish)")).toHaveValue("Soup");
     expect(screen.getByRole("button", { name: "Save dish" })).toBeEnabled();
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -132,10 +135,10 @@ describe("Restaurant owner menu management", () => {
     await user.type(screen.getByLabelText("Dish name (English, optional)"), "Cheeseburger");
     await user.type(screen.getByLabelText("Description (English, optional)"), "With cheese");
     await user.click(screen.getByRole("checkbox", { name: "Available to order" }));
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await user.click(within(screen.getByRole("region", { name: "Edit dish" })).getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Changes saved.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Updated burger/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Cheeseburger/ })).toBeInTheDocument();
     const [, options] = fetch.mock.calls.find(([, options]) => options.method === "PUT");
     expect(fetch).toHaveBeenCalledWith("/api/owner/menus/menu-1/products/dish-1", options);
     expect(options.headers.Authorization).toBe("Bearer owner-token");

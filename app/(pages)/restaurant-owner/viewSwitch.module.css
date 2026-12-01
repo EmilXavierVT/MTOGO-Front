@@ -1,0 +1,23 @@
+.switch {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  padding: 8px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-white);
+  color: var(--color-green);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab:hover,
+.tab[aria-pressed="true"] {
+  background: var(--color-light-green);
+  border-color: var(--color-green);
+}

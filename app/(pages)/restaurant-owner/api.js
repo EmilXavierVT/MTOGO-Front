@@ -195,3 +195,77 @@ export async function updateMenu(menuId, details) {
   }
   return response.json();
 }
+
+/*-------------------------------------------*/
+
+export async function getOrders() {
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  if (!token) throw new Error("Please log in before seeing orders.");
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/owner/orders`, {
+      method: "GET",
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error("Could not connect to the server");
+  }
+
+  if (!response.ok) {
+    const text = await response.text();
+    let message = text || "Could not load orders";
+    try {
+      const result = JSON.parse(text);
+      message = result.error || result.message || "Could not load orders";
+    } catch {
+      // Keep plain-text errors returned by the server.
+    }
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
+async function orderAction(orderId, action) {
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  if (!token) throw new Error("Please log in before updating orders.");
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/owner/orders/${orderId}/${action}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error("Could not connect to the server");
+  }
+
+  if (!response.ok) {
+    const text = await response.text();
+    let message = text || "Could not update order";
+    try {
+      const result = JSON.parse(text);
+      message = result.error || result.message || "Could not update order";
+    } catch {
+      // Keep plain-text errors returned by the server.
+    }
+    throw new Error(message);
+  }
+
+  return response.json();
+}
+
+export function acceptOrder(orderId) {
+  return orderAction(orderId, "accept");
+}
+
+export function rejectOrder(orderId) {
+  return orderAction(orderId, "reject");
+}
+
+export function readyOrder(orderId) {
+  return orderAction(orderId, "ready");
+}

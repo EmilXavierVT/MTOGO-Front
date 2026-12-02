@@ -1,6 +1,6 @@
 import { API_BASE } from "../../utils/api";
 
-async function orderRequest(path, method = "GET", body, options = {}) {
+async function customerRequest(path, method = "GET", body, options = {}) {
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
   if (!token) {
     throw Object.assign(new Error("Please sign in before placing an order."), { status: 401, code: "SIGN_IN_REQUIRED" });
@@ -8,7 +8,7 @@ async function orderRequest(path, method = "GET", body, options = {}) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE}/customer/orders${path}`, {
+    response = await fetch(`${API_BASE}/customer${path}`, {
       method,
       cache: "no-store",
       headers: {
@@ -38,21 +38,25 @@ async function orderRequest(path, method = "GET", body, options = {}) {
 }
 
 export function checkout(request) {
-  return orderRequest("", "POST", request);
+  return customerRequest("/orders", "POST", request);
 }
 
 export function getOrder(orderId) {
-  return orderRequest(`/${encodeURIComponent(orderId)}`);
+  return customerRequest(`/orders/${encodeURIComponent(orderId)}`);
 }
 
 export function listOrders(options) {
-  return orderRequest("", "GET", undefined, options);
+  return customerRequest("/orders", "GET", undefined, options);
 }
 
 export function getFeedback(orderId, options) {
-  return orderRequest(`/${encodeURIComponent(orderId)}/feedback`, "GET", undefined, options);
+  return customerRequest(`/orders/${encodeURIComponent(orderId)}/feedback`, "GET", undefined, options);
 }
 
 export function submitFeedback(orderId, ratings, options) {
-  return orderRequest(`/${encodeURIComponent(orderId)}/feedback`, "POST", ratings, options);
+  return customerRequest(`/orders/${encodeURIComponent(orderId)}/feedback`, "POST", ratings, options);
+}
+
+export function searchAddresses(query, options) {
+  return customerRequest(`/addresses?q=${encodeURIComponent(query)}`, "GET", undefined, options);
 }

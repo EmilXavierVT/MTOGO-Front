@@ -52,6 +52,13 @@
   color: inherit;
 }
 .fields textarea { min-height: 80px; resize: vertical; }
+.addressSearch { display: grid; gap: 10px; }
+.addressSearch .note { margin: 0; }
+.addressResults { list-style: none; padding: 0; margin: 0; border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden; }
+.addressResults li + li { border-top: 1px solid var(--color-border); }
+.addressResults button { display: block; width: 100%; padding: 12px; text-align: left; background: var(--color-white); cursor: pointer; }
+.addressResults button:hover { background: var(--color-light-green); }
+.addressResults button span { display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-top: 4px; }
 .fields :is(input, textarea, select):focus-visible, .checkout button:focus-visible, .card a:focus-visible {
   outline: 3px solid var(--color-green);
   outline-offset: 3px;

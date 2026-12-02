@@ -41,6 +41,7 @@ function mockApi({ role = "CUSTOMER", failure, feedback = false, restaurantData 
     if (url === "/api/features") return response({ customerFeedback: feedback });
     if (url === "/api/restaurants") return response([restaurantData]);
     if (url === "/api/restaurants/r1/menus") return response([menu]);
+    if (url.startsWith("/api/customer/addresses?")) return response([{ id: "address-1", label: "Testvej 2", selectable: true }]);
     if (url === "/api/customer/orders/order-1") return response(order);
     if (url === "/api/customer/orders/order-1/feedback") return response({}, 404);
     if (url === "/api/customer/orders") {
@@ -72,6 +73,7 @@ async function fillDelivery(user, language = "en") {
   await user.type(screen.getByLabelText(language === "en" ? "Name" : "Navn"), "Ada");
   await user.type(screen.getByLabelText(language === "en" ? "Phone" : "Telefon"), "12345678");
   await user.type(screen.getByLabelText(language === "en" ? "Delivery address" : "Leveringsadresse"), "Testvej 2");
+  await user.click(await screen.findByRole("button", { name: "Testvej 2" }));
 }
 
 beforeEach(() => {
@@ -166,7 +168,7 @@ describe("3. Complete customer journey in either language", () => {
     await user.click(pay);
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/customer/orders/order-1"));
     expect(JSON.parse(posts(fetch)[0][1].body)).toEqual({ restaurantId: "r1", products: [{ productId: "d1", quantity: 2 }],
-      name: "Ada", phone: "12345678", address: "Testvej 2", acceptedTotal: 99, simulatedPaymentResult: "APPROVED" });
+      name: "Ada", phone: "12345678", addressId: "address-1", acceptedTotal: 99, simulatedPaymentResult: "APPROVED" });
     view.unmount();
     render(<OrderConfirmation />, { language });
     expect(await screen.findByText(language === "en" ? "Old soup" : "Gammel suppe")).toBeInTheDocument();

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkout } from "../ordersApi";
 import styles from "./order.module.css";
+import DeliveryAddress from "./DeliveryAddress";
 
 const money = new Intl.NumberFormat("da-DK", { style: "currency", currency: "DKK" });
 const unitOre = (item) => Math.round(Number(item.dish.priceDkkInclVat) * 100);
@@ -23,6 +24,7 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
   const [accepted, setAccepted] = useState(false);
   const [unavailableId, setUnavailableId] = useState(null);
   const [signInRequired, setSignInRequired] = useState(false);
+  const [address, setAddress] = useState({ query: "", selected: null });
   const total = cart.reduce((sum, item) => sum + unitOre(item) * item.quantity, 0) / 100;
 
   function removeItem(productId) {
@@ -52,6 +54,9 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
     } else if (failure.status === 401 || failure.status === 403) {
       setSignInRequired(true);
       setError("checkout.signIn");
+    } else if (failure.code === "ADDRESS_INVALID") {
+      setAddress((value) => ({ ...value, selected: null }));
+      setError("address.invalid");
     } else {
       setError(errorKey(failure));
     }
@@ -59,7 +64,7 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
 
   async function submit(event) {
     event.preventDefault();
-    if (inFlight.current || !cart.length || unavailableId || signInRequired
+    if (inFlight.current || !cart.length || unavailableId || signInRequired || !address.selected
       || (requiresAcceptance && !accepted)) return;
     const data = new FormData(event.currentTarget);
     inFlight.current = true;
@@ -72,7 +77,7 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
         products: cart.map((item) => ({ productId: item.dish.id, quantity: item.quantity })),
         name: data.get("name").trim(),
         phone: data.get("phone").trim(),
-        address: data.get("address").trim(),
+        addressId: address.selected.id,
         acceptedTotal: total,
         simulatedPaymentResult: data.get("paymentResult"),
       });
@@ -119,8 +124,7 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
             <input id="checkout-name" name="name" autoComplete="name" required maxLength={255} pattern=".*\S.*" />
             <label htmlFor="checkout-phone">{t("checkout.phone")}</label>
             <input id="checkout-phone" name="phone" type="tel" autoComplete="tel" required maxLength={255} pattern=".*\S.*" />
-            <label htmlFor="checkout-address">{t("checkout.address")}</label>
-            <textarea id="checkout-address" name="address" autoComplete="street-address" required maxLength={255} />
+            <DeliveryAddress value={address} onChange={setAddress} disabled={submitting} />
             <label htmlFor="checkout-payment">{t("checkout.simulation")}</label>
             <select id="checkout-payment" name="paymentResult" defaultValue="APPROVED">
               <option value="APPROVED">{t("checkout.approve")}</option>
@@ -137,7 +141,7 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
           {error && <p className={styles.error} role="alert">{t(error, { name: localizedContent(language, cart.find(item => item.dish.id === unavailableId)?.dish.nameDa, cart.find(item => item.dish.id === unavailableId)?.dish.nameEn) || t("dish.unnamed") })}</p>}
           {signInRequired && <Link href="/auth/login">{t("auth.signInAgain")}</Link>}
           <button className={styles.primaryButton} type="submit"
-            disabled={submitting || !cart.length || Boolean(unavailableId) || signInRequired
+            disabled={submitting || !cart.length || Boolean(unavailableId) || signInRequired || !address.selected
               || (requiresAcceptance && !accepted)}>
             {submitting ? t("checkout.placing") : t("checkout.pay", { total: money.format(total) })}
           </button>

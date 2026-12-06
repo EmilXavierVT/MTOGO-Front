@@ -72,6 +72,16 @@ export default function DisplayRestaurant() {
     }
   }
 
+  function toggleRestaurant(restaurantId) {
+  if (selectedRestaurantId === restaurantId) {
+    menuRequestId.current += 1;
+    setSelectedRestaurantId(null);
+    return;
+  }
+
+  selectRestaurant(restaurantId);
+}
+
   function addToCart(dish, restaurantId) {
     if (cart.length > 0 && cart[0].restaurantId !== restaurantId) {
       setCartError(
@@ -153,7 +163,7 @@ export default function DisplayRestaurant() {
               type="button"
               className={styles.restaurantCard}
               aria-pressed={restaurant.id === selectedRestaurantId}
-              onClick={() => selectRestaurant(restaurant.id)}
+              onClick={() => toggleRestaurant(restaurant.id)}
             >
               <span className={styles.restaurantInfo}>
                 <span className={styles.restaurantName}>

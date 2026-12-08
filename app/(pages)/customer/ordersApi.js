@@ -1,8 +1,8 @@
 import { API_BASE } from "../../utils/api";
 
-async function customerRequest(path, method = "GET", body, options = {}) {
+async function customerRequest(path, method = "GET", body, { allowGuest = false, ...options } = {}) {
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-  if (!token) {
+  if (!token && !allowGuest) {
     throw Object.assign(new Error("Please sign in before placing an order."), { status: 401, code: "SIGN_IN_REQUIRED" });
   }
 
@@ -12,7 +12,7 @@ async function customerRequest(path, method = "GET", body, options = {}) {
       method,
       cache: "no-store",
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -38,7 +38,7 @@ async function customerRequest(path, method = "GET", body, options = {}) {
 }
 
 export function checkout(request) {
-  return customerRequest("/orders", "POST", request);
+  return customerRequest("/orders", "POST", request, { allowGuest: true });
 }
 
 export function getOrder(orderId) {
@@ -58,5 +58,5 @@ export function submitFeedback(orderId, ratings, options) {
 }
 
 export function searchAddresses(query, options) {
-  return customerRequest(`/addresses?q=${encodeURIComponent(query)}`, "GET", undefined, options);
+  return customerRequest(`/addresses?q=${encodeURIComponent(query)}`, "GET", undefined, { ...options, allowGuest: true });
 }

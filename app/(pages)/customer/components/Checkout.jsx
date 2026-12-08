@@ -14,7 +14,7 @@ import DeliveryAddress from "./DeliveryAddress";
 const money = new Intl.NumberFormat("da-DK", { style: "currency", currency: "DKK" });
 const unitOre = (item) => Math.round(Number(item.dish.priceDkkInclVat) * 100);
 
-export default function Checkout({ cart, restaurant, onCartChange, onBack, onComplete }) {
+export default function Checkout({ cart, restaurant, onCartChange, onBack, onComplete, guest = false }) {
   const { t, language } = useLanguage();
   const router = useRouter();
   const inFlight = useRef(false);
@@ -67,6 +67,11 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
     if (inFlight.current || !cart.length || unavailableId || signInRequired || !address.selected
       || (requiresAcceptance && !accepted)) return;
     const data = new FormData(event.currentTarget);
+    const phone = data.get("phone").trim();
+    if (guest && !/^\+?[0-9]{7,15}$/.test(phone.replace(/[ ()-]/g, ""))) {
+      setError("checkout.invalidPhone");
+      return;
+    }
     inFlight.current = true;
     setSubmitting(true);
     setError("");
@@ -76,7 +81,8 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
         restaurantId: cart[0].restaurantId,
         products: cart.map((item) => ({ productId: item.dish.id, quantity: item.quantity })),
         name: data.get("name").trim(),
-        phone: data.get("phone").trim(),
+        phone,
+        ...(guest ? { email: data.get("email").trim() } : {}),
         addressId: address.selected.id,
         acceptedTotal: total,
         simulatedPaymentResult: data.get("paymentResult"),
@@ -87,8 +93,8 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
       setSubmitting(false);
       return;
     }
-    onComplete();
-    router.push(`/customer/orders/${encodeURIComponent(order.id)}`);
+    onComplete(order);
+    if (!guest) router.push(`/customer/orders/${encodeURIComponent(order.id)}`);
   }
 
   return (
@@ -119,9 +125,15 @@ export default function Checkout({ cart, restaurant, onCartChange, onBack, onCom
 
         <ValidatedForm className={styles.card} aria-label={t("checkout.deliveryPayment")} onSubmit={submit}>
           <h3>{t("checkout.details")}</h3>
+          {guest && <p className={styles.note}>{t("checkout.guestNote")}</p>}
           <fieldset disabled={submitting} className={styles.fields}>
             <label htmlFor="checkout-name">{t("common.name")}</label>
             <input id="checkout-name" name="name" autoComplete="name" required maxLength={255} pattern=".*\S.*" />
+            {guest && <>
+              <label htmlFor="checkout-email">{t("auth.email")}</label>
+              <input id="checkout-email" name="email" type="email" autoComplete="email" required maxLength={255}
+                pattern={"[^\\s@]+@[^\\s@]+\\.[^\\s@]+"} />
+            </>}
             <label htmlFor="checkout-phone">{t("checkout.phone")}</label>
             <input id="checkout-phone" name="phone" type="tel" autoComplete="tel" required maxLength={255} pattern=".*\S.*" />
             <DeliveryAddress value={address} onChange={setAddress} disabled={submitting} />

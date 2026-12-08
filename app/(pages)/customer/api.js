@@ -2,13 +2,12 @@ import { API_BASE } from "../../utils/api";
 
 export async function getRestaurants() {
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-  if (!token) throw Object.assign(new Error("Please log in before loading restaurants."), { code: "SIGN_IN_REQUIRED", status: 401 });
 
   let response;
   try {
     response = await fetch(`${API_BASE}/restaurants`, {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch {
     throw Object.assign(new Error("Could not connect to the server"), { code: "CONNECTION_FAILED" });
@@ -33,13 +32,12 @@ export async function getRestaurants() {
 
 export async function getRestaurantMenus(restaurantId) {
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-  if (!token) throw Object.assign(new Error("Please log in before loading the restaurant menus."), { code: "SIGN_IN_REQUIRED", status: 401 });
 
   let response;
   try {
     response = await fetch(`${API_BASE}/restaurants/${restaurantId}/menus`, {
       method: "GET",
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch {
     throw Object.assign(new Error("Could not connect to the server"), { code: "CONNECTION_FAILED" });

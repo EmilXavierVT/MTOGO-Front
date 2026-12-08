@@ -59,7 +59,7 @@
 .addressResults button { display: block; width: 100%; padding: 12px; text-align: left; background: var(--color-white); cursor: pointer; }
 .addressResults button:hover { background: var(--color-light-green); }
 .addressResults button span { display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-top: 4px; }
-.fields :is(input, textarea, select):focus-visible, .checkout button:focus-visible, .card a:focus-visible {
+.fields :is(input, textarea, select):focus-visible, .checkout button:focus-visible, .card a:focus-visible, .card button:focus-visible {
   outline: 3px solid var(--color-green);
   outline-offset: 3px;
 }
@@ -86,6 +86,7 @@
 .checkout button:disabled { cursor: default; opacity: 0.55; }
 .confirmation { min-height: 100vh; padding: clamp(20px, 5vw, 64px) 16px; }
 .confirmation > .card { max-width: 680px; margin: 0 auto; }
+.receipt { max-width: 680px; margin: 0 auto; }
 .status { display: inline-block; padding: 8px 12px; border-radius: 8px; background: var(--color-light-green); font-weight: 600; }
 .feedback { margin: 28px 0; padding-top: 12px; border-top: 1px solid var(--color-border); }
 .ratingLegend { font-weight: 600; margin-bottom: 12px; }

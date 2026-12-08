@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
+import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { render } from "./test-utils";
 import Checkout from "../app/(pages)/customer/components/Checkout";
 import OrderPage from "../app/(pages)/customer/orders/[orderId]/page";
+import OrderReceipt from "../app/(pages)/customer/components/OrderReceipt";
 
 const { route, router } = vi.hoisted(() => ({
   route: { orderId: "" }, router: { push: vi.fn(), replace: vi.fn() },
@@ -83,4 +85,36 @@ it.skipIf(!fixturePath)("only a verified selection creates an order and confirma
   await screen.findByRole("heading", { name: "Order confirmation" });
   expect(screen.getByText(fixture.addressLabel)).toBeInTheDocument();
   expect(await listOrders()).toHaveLength(1);
+}, 20000);
+
+it.skipIf(!fixturePath)("a guest checks out against the real backend and sees the response without reading a private order", async () => {
+  const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
+  const fetch = vi.fn((url, options) => nativeFetch(new URL(url, fixture.apiBase), options));
+  vi.stubGlobal("fetch", fetch);
+  function GuestCheckout() {
+    const [order, setOrder] = useState(null);
+    return order ? <OrderReceipt order={order} guest /> : <Checkout guest
+      cart={[{ restaurantId: fixture.restaurantId, quantity: 1,
+        dish: { id: fixture.productId, nameDa: "Burger", priceDkkInclVat: 50 } }]}
+      restaurant={{ id: fixture.restaurantId, name: "First restaurant" }}
+      onCartChange={vi.fn()} onBack={vi.fn()} onComplete={setOrder} />;
+  }
+  render(<GuestCheckout />);
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Name"), "Guest Customer");
+  await user.type(screen.getByLabelText("E-mail"), "guest@example.test");
+  await user.type(screen.getByLabelText("Phone"), "+45 12 34 56 78");
+  await user.type(screen.getByLabelText("Delivery address"), "Nr. Bjertvej");
+  await user.click(await screen.findByRole("button", { name: fixture.addressLabel }));
+  await user.click(screen.getByRole("button", { name: /^Pay / }));
+  await screen.findByRole("heading", { name: "Order confirmation" });
+  expect(screen.getByText("Guest Customer")).toBeInTheDocument();
+  expect(screen.getByText(fixture.addressLabel)).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("Awaiting restaurant");
+  expect(fetch.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+  expect(fetch.mock.calls.every(([, options]) => !Object.hasOwn(options.headers, "Authorization"))).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => url.startsWith("/api/customer/orders/"))).toBe(false);
+  const orderId = screen.getByText(/^Order reference:/).textContent.split(": ")[1];
+  const privateRead = await nativeFetch(`${fixture.apiBase}/api/customer/orders/${encodeURIComponent(orderId)}`);
+  expect(privateRead.status).toBe(401);
 }, 20000);

@@ -51,3 +51,6 @@ API dependency, error handling and focused UI checks.
 
 [Runtime capabilities](docs/feature-flags.md) documents the feature flag provider,
 backend contract, failure handling and future product flag enrollment.
+
+[Guest ordering](docs/guest-ordering.md) covers ordering without logging in,
+required contact details and the lifetime of a guest confirmation.

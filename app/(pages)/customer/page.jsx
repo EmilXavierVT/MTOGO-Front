@@ -3,6 +3,8 @@ import { useLanguage } from "../../i18n/LanguageProvider";
 import Link from "next/link";
 import LogoutButton from "../../components/LogoutButton";
 import RequiredRole from "../../components/RequiredRole";
+import LanguageSelector from "../../components/NavigationLinkBar/LanguageSelector";
+import languageStyles from "../../components/NavigationLinkBar/LanguageSelector.module.css";
 import DisplayRestaurant from "./components/DisplayRestaurant";
 import FeedbackOrders from "./components/FeedbackOrders";
 import styles from "./customer.module.css";
@@ -10,7 +12,8 @@ import styles from "./customer.module.css";
 function CustomerPage() {
   const { t } = useLanguage();
   return (
-    <RequiredRole role="CUSTOMER">
+    <RequiredRole role="CUSTOMER" allowGuest>
+      {({ guest }) => <>
       <header className={styles.navbar}>
         <nav className={styles.navigation} aria-label={t("navigation.customer")}>
           <Link className={styles.brand} href="/">
@@ -20,13 +23,17 @@ function CustomerPage() {
           <Link className={styles.navigationLink} href="/customer" aria-current="page">
             {t("restaurant.heading")}
           </Link>
-          <div className={styles.logout}><LogoutButton /></div>
+          <div className={styles.logout}>{guest ? <span className={languageStyles.actions}>
+            <LanguageSelector />
+            <Link className={styles.navigationLink} href="/auth/login">{t("auth.signIn")}</Link>
+          </span> : <LogoutButton />}</div>
         </nav>
       </header>
       <main className={styles.page}>
-        <DisplayRestaurant />
-        <FeedbackOrders />
+        <DisplayRestaurant guest={guest} />
+        {!guest && <FeedbackOrders />}
       </main>
+      </>}
     </RequiredRole>
   );
 }

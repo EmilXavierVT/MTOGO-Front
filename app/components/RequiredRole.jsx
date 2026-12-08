@@ -13,16 +13,20 @@ function clearSession() {
   sessionStorage.removeItem("role");
 }
 
-function RequiredRole({ role, children }) {
+function RequiredRole({ role, children, allowGuest = false }) {
   const { t } = useLanguage();
   const [session, setSession] = useState(null);
   const router = useRouter();
+  const guestAllowed = allowGuest && role === "CUSTOMER";
 
   const expireSession = useCallback(() => {
     clearSession();
-    setSession(null);
-    router.replace("/auth/login");
-  }, [router]);
+    if (guestAllowed) setSession({ token: null, role });
+    else {
+      setSession(null);
+      router.replace("/auth/login");
+    }
+  }, [router, role, guestAllowed]);
 
   useEffect(() => {
     let disposed = false;
@@ -30,7 +34,8 @@ function RequiredRole({ role, children }) {
       const token =
         localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) {
-        router.replace("/auth/login");
+        if (guestAllowed) setSession({ token: null, role });
+        else router.replace("/auth/login");
         return;
       }
 
@@ -63,11 +68,13 @@ function RequiredRole({ role, children }) {
 
     checkSession();
     return () => { disposed = true; };
-  }, [role, router, expireSession]);
+  }, [role, router, expireSession, guestAllowed]);
 
-  if (session?.role !== role) return <p>{t("common.loading")}</p>;
+  if (session?.role !== role || (!session.token && !guestAllowed)) return <p>{t("common.loading")}</p>;
+  const content = typeof children === "function" ? children({ guest: !session.token }) : children;
+  if (!session.token) return content;
   return <FeatureFlagsProvider token={session.token} onUnauthorized={expireSession}>
-    {children}
+    {content}
   </FeatureFlagsProvider>;
 }
 

@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { getRestaurants, getRestaurantMenus } from "../api";
 import MenuView from "./MenuView";
 import Checkout from "./Checkout";
+import OrderReceipt from "./OrderReceipt";
 import styles from "./DisplayRestaurant.module.css";
 
 const priceFormat = new Intl.NumberFormat("da-DK", {
@@ -13,7 +14,7 @@ const priceFormat = new Intl.NumberFormat("da-DK", {
   currency: "DKK",
 });
 
-export default function DisplayRestaurant() {
+export default function DisplayRestaurant({ guest = false }) {
   const { t, language } = useLanguage();
   const [restaurants, setRestaurants] = useState([]);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState(null);
@@ -26,6 +27,7 @@ export default function DisplayRestaurant() {
   const menuRequestId = useRef(0);
   const [cart, setCart] = useState([]);
   const [checkingOut, setCheckingOut] = useState(false);
+  const [guestOrder, setGuestOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cartError, setCartError] = useState("");
@@ -137,16 +139,22 @@ export default function DisplayRestaurant() {
     (restaurant) => restaurant.id === selectedRestaurantId,
   );
 
+  if (guestOrder) {
+    return <OrderReceipt order={guestOrder} guest onBack={() => setGuestOrder(null)} />;
+  }
+
   if (checkingOut) {
     return (
       <Checkout
         cart={cart}
+        guest={guest}
         restaurant={restaurants.find((restaurant) => restaurant.id === cart[0]?.restaurantId)}
         onCartChange={setCart}
         onBack={() => setCheckingOut(false)}
-        onComplete={() => {
+        onComplete={(order) => {
           emptyCart();
           setCheckingOut(false);
+          if (guest) setGuestOrder(order);
         }}
       />
     );

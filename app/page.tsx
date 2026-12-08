@@ -23,6 +23,7 @@ export default function Home() {
       <div className={styles.rightContainer}>
         <div className={styles.credentialsContainer}>
           <LanguageSelector />
+          <Link className={styles.guestOrder} href="/customer">{t("home.orderAsGuest")}</Link>
           <Link href="/auth/login">{t("auth.signIn")}</Link>
           <Link href="/auth/register">{t("auth.register")}</Link>
         </div>
